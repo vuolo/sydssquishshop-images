@@ -3,6 +3,9 @@ on:
   push:
     paths: ['b64/**']
   workflow_dispatch:
+concurrency:
+  group: decode
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -10,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Decode base64 uploads into img/
         run: |
           set -e
@@ -24,4 +29,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add -A .
           git diff --cached --quiet || git commit -m "Decode uploaded images"
-          git push
+          for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push && break; sleep 3; done
