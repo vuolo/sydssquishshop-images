@@ -1,0 +1,27 @@
+name: decode-images
+on:
+  push:
+    paths: ['b64/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 uploads into img/
+        run: |
+          set -e
+          shopt -s nullglob globstar
+          for f in b64/**/*.b64; do
+            rel="${f#b64/}"; out="img/${rel%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+            git rm -q "$f"
+          done
+          git config user.name "image-decoder"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A img b64 || true
+          git diff --cached --quiet || git commit -m "Decode uploaded images"
+          git push
